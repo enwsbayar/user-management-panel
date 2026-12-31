@@ -1,148 +1,69 @@
-# 👤 User Management Panel
+# User Management Panel
 
-A full-stack web application built with **Node.js (Express.js)** on the backend and **React** on the frontend, deployed on **AWS**.
+Sign up, sign in, and manage who is who: names, roles, active or not. A React panel on an Express API with PostgreSQL, deployed on AWS.
 
-## 🏗️ Architecture
-
-```
-┌─────────────────┐        ┌──────────────────┐        ┌──────────────┐
-│   React (S3 +   │  HTTP  │  Express.js API   │  SQL   │  PostgreSQL  │
-│   CloudFront)   │ ──────▶│  (EC2 Instance)   │ ──────▶│  (AWS RDS)   │
-└─────────────────┘        └──────────────────┘        └──────────────┘
-```
-
-## 🚀 Tech Stack
-
-| Layer    | Technology                    |
-| -------- | ----------------------------- |
-| Frontend | React 18, Axios, React Router |
-| Backend  | Node.js, Express.js, JWT Auth |
-| Database | PostgreSQL (AWS RDS)          |
-| ORM      | Sequelize                     |
-| Cloud    | AWS EC2, S3, RDS, CloudFront  |
-| Auth     | JSON Web Tokens (JWT)         |
-
-## 📁 Project Structure
+<p align="center">
+  <img src="docs/dashboard.png" alt="Dashboard with six users, their roles and status" width="860">
+</p>
 
 ```
-user-management-panel/
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   │   └── database.js
-│   │   ├── controllers/
-│   │   │   ├── authController.js
-│   │   │   └── userController.js
-│   │   ├── middleware/
-│   │   │   └── auth.js
-│   │   ├── models/
-│   │   │   └── User.js
-│   │   ├── routes/
-│   │   │   ├── auth.js
-│   │   │   └── users.js
-│   │   └── app.js
-│   ├── .env.example
-│   └── package.json
-└── frontend/
-    ├── src/
-    │   ├── components/
-    │   ├── pages/
-    │   ├── services/
-    │   └── App.jsx
-    └── package.json
+React  ──HTTP + JWT──▶  Express API  ──SQL──▶  PostgreSQL
+S3 + CloudFront         EC2                    RDS
 ```
 
-## 🔌 API Endpoints
+<p align="center">
+  <img src="docs/login.png" alt="Sign in page" width="640">
+</p>
 
-| Method | Endpoint             | Description           | Auth |
-| ------ | -------------------- | --------------------- | ---- |
-| POST   | `/api/auth/register` | Register new user     | ❌   |
-| POST   | `/api/auth/login`    | Login & get JWT token | ❌   |
-| GET    | `/api/users`         | Get all users         | ✅   |
-| GET    | `/api/users/:id`     | Get user by ID        | ✅   |
-| PUT    | `/api/users/:id`     | Update user           | ✅   |
-| DELETE | `/api/users/:id`     | Delete user           | ✅   |
+## Run it
 
-## ⚙️ Local Development Setup
-
-### Prerequisites
-
-- Node.js v18+
-- PostgreSQL
-- npm or yarn
-
-### Backend Setup
+You need Node.js 18 or newer and PostgreSQL with an empty database called `user_management`.
 
 ```bash
+git clone https://github.com/enwsbayar/user-management-panel.git
+cd user-management-panel
+
 cd backend
 npm install
-cp .env.example .env
-# Fill in your .env values
-npm run dev
-```
+cp .env.example .env      # your database password and a JWT secret go here
+npm run dev               # http://localhost:5000
 
-### Frontend Setup
-
-```bash
-cd frontend
+cd ../frontend            # in a second terminal
 npm install
-npm start
+npm start                 # http://localhost:3000
 ```
 
-### Environment Variables (backend/.env)
+The `users` table is created on the first start. New accounts are normal users. To make the first admin, change `role` to `admin` in the database.
 
-```env
-PORT=5000
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=user_management
-DB_USER=postgres
-DB_PASSWORD=yourpassword
-JWT_SECRET=your_jwt_secret_key
-JWT_EXPIRES_IN=7d
-```
+## API
 
-## ☁️ AWS Deployment
+| Method | Endpoint | What it does | Needs a token |
+|---|---|---|---|
+| POST | `/api/auth/register` | New account | no |
+| POST | `/api/auth/login` | Returns a JWT | no |
+| GET | `/api/users` | All users | yes |
+| GET | `/api/users/:id` | One user | yes |
+| PUT | `/api/users/:id` | Update | yes |
+| DELETE | `/api/users/:id` | Delete | yes |
 
-### Step 1 — RDS (Database)
+<details>
+<summary><b>How it is deployed on AWS</b></summary>
 
-1. Go to AWS Console → RDS → Create Database
-2. Engine: PostgreSQL
-3. Template: Free Tier
-4. Note the endpoint URL
+1. **RDS**: a PostgreSQL database. Its endpoint goes into the backend's `.env`.
+2. **EC2**: the API, kept alive by pm2.
 
-### Step 2 — EC2 (Backend)
+   ```bash
+   sudo apt update && sudo apt install nodejs npm -y
+   git clone https://github.com/enwsbayar/user-management-panel.git
+   cd user-management-panel/backend
+   npm install
+   npm install -g pm2
+   pm2 start src/app.js --name "api"
+   pm2 startup
+   ```
 
-```bash
-# On EC2 instance
-sudo apt update && sudo apt install nodejs npm -y
-git clone https://github.com/YOUR_USERNAME/user-management-panel.git
-cd user-management-panel/backend
-npm install
-npm install -g pm2
-pm2 start src/app.js --name "api"
-pm2 startup
-```
+3. **S3 + CloudFront**: `npm run build` in `frontend/` with `REACT_APP_API_URL` set to the API's address, then upload the `build/` folder to the bucket and point CloudFront at it.
 
-### Step 3 — S3 + CloudFront (Frontend)
+</details>
 
-```bash
-# Build the React app
-cd frontend
-npm run build
-
-# Upload build/ folder to S3 bucket
-# Enable static website hosting on S3
-# Create CloudFront distribution pointing to S3
-```
-
-## 📸 Screenshots
-
-## Login Page
-
-![Login](screenshots/ss2.png)
-
-### Dashboard
-
-![Dashboard](screenshots/ss1.png)
-
+Built with React 18, Express, Sequelize and JWT.
